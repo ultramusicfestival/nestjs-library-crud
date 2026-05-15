@@ -43,6 +43,12 @@ function hasColumn(target: Function, propertyName: string): boolean {
     );
 }
 
+const FORBIDDEN_SEGMENTS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isSafeSegment(segment: string): boolean {
+    return !FORBIDDEN_SEGMENTS.has(segment);
+}
+
 export function isDottedKey(key: string): boolean {
     return key.includes('.');
 }
@@ -55,6 +61,10 @@ export function validateRelationPath(entity: Function, dottedKey: string): Relat
     const segments = splitDottedKey(dottedKey);
     if (segments.length < 2 || segments.some((segment) => segment.length === 0)) {
         return { ok: false, failingSegment: dottedKey };
+    }
+    const unsafe = segments.find((segment) => !isSafeSegment(segment));
+    if (unsafe !== undefined) {
+        return { ok: false, failingSegment: unsafe };
     }
 
     let current: Function = entity;
@@ -81,11 +91,18 @@ export function setNestedPath(target: Record<string, unknown>, segments: string[
     let cursor: Record<string, unknown> = target;
     for (let i = 0; i < segments.length - 1; i++) {
         const segment = segments[i];
-        const existing = cursor[segment];
+        if (!isSafeSegment(segment)) {
+            return;
+        }
+        const existing = Object.prototype.hasOwnProperty.call(cursor, segment) ? cursor[segment] : undefined;
         if (existing === undefined || existing === null || typeof existing !== 'object') {
             cursor[segment] = {};
         }
         cursor = cursor[segment] as Record<string, unknown>;
     }
-    cursor[segments[segments.length - 1]] = value;
+    const last = segments[segments.length - 1];
+    if (!isSafeSegment(last)) {
+        return;
+    }
+    cursor[last] = value;
 }
