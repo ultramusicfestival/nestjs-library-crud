@@ -12,7 +12,7 @@ import { RequestSearchDto } from '../dto/request-search.dto';
 import { GROUP, Method, PaginationType, Sort } from '../interface';
 import { operatorBetween, operatorIn, operatorNull, operatorList } from '../interface/query-operation.interface';
 import { PaginationHelper, TypeOrmQueryBuilderHelper } from '../provider';
-import { isDottedKey, validateRelationPath } from '../provider/relation-path.helper';
+import { validateRelationPath } from '../provider/relation-path.helper';
 import { CrudReadManyRequest } from '../request';
 
 import type { CustomSearchRequestOptions } from './custom-request.interceptor';
@@ -165,7 +165,7 @@ export function SearchRequestInterceptor(crudOptions: CrudOptions, factoryOption
                     throw new UnprocessableEntityException('items of where must be object type');
                 }
                 for (const [key, operation] of Object.entries(queryFilter)) {
-                    const dotted = isDottedKey(key);
+                    const dotted = key.includes('.');
                     if (dotted) {
                         // eslint-disable-next-line @typescript-eslint/ban-types
                         const result = validateRelationPath(crudOptions.entity as Function, key);

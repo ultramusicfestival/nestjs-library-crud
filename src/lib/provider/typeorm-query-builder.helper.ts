@@ -1,6 +1,6 @@
+import _ from 'lodash';
 import { Not, MoreThan, MoreThanOrEqual, LessThan, LessThanOrEqual, Like, ILike, Between, In, IsNull, Raw } from 'typeorm';
 
-import { isDottedKey, setNestedPath, splitDottedKey } from './relation-path.helper';
 import { operatorBetween, operatorIn, operatorNull } from '../interface/query-operation.interface';
 
 import type { EntityType } from '../interface';
@@ -89,11 +89,7 @@ export class TypeOrmQueryBuilderHelper {
                 continue;
             }
 
-            if (isDottedKey(field)) {
-                setNestedPath(findOptionsWhere, splitDottedKey(field), value);
-            } else {
-                findOptionsWhere[field] = value;
-            }
+            _.set(findOptionsWhere, field.split('.'), value);
         }
 
         return findOptionsWhere as FindOptionsWhere<T>;
