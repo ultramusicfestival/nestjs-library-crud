@@ -192,8 +192,7 @@ describe('Relation Entities Deep Filter Search', () => {
                     .send({ where: [{ [key]: { operator: '=', operand: 'x' } }] })
                     .expect(HttpStatus.UNPROCESSABLE_ENTITY);
             }
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            expect(({} as any).polluted).toBeUndefined();
+            expect(({} as Record<string, unknown>).polluted).toBeUndefined();
         });
     });
 });
