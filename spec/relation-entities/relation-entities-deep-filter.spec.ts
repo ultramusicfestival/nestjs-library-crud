@@ -184,5 +184,16 @@ describe('Relation Entities Deep Filter Search', () => {
                 .send({ where: [{ 'comments.writer': { operator: '=', operand: 'x' } }] })
                 .expect(HttpStatus.UNPROCESSABLE_ENTITY);
         });
+
+        it('rejects prototype-pollution attempts in segments', async () => {
+            for (const key of ['__proto__.polluted', 'writer.__proto__.polluted', 'writer.constructor', 'writer.prototype']) {
+                await request(app.getHttpServer())
+                    .post('/question/search')
+                    .send({ where: [{ [key]: { operator: '=', operand: 'x' } }] })
+                    .expect(HttpStatus.UNPROCESSABLE_ENTITY);
+            }
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            expect(({} as any).polluted).toBeUndefined();
+        });
     });
 });
