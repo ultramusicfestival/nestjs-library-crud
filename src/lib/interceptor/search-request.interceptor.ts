@@ -12,6 +12,7 @@ import { RequestSearchDto } from '../dto/request-search.dto';
 import { GROUP, Method, PaginationType, Sort } from '../interface';
 import { operatorBetween, operatorIn, operatorNull, operatorList } from '../interface/query-operation.interface';
 import { PaginationHelper, TypeOrmQueryBuilderHelper } from '../provider';
+import { isDottedKey, validateRelationPath } from '../provider/relation-path.helper';
 import { CrudReadManyRequest } from '../request';
 
 import type { CustomSearchRequestOptions } from './custom-request.interceptor';
@@ -159,12 +160,21 @@ export function SearchRequestInterceptor(crudOptions: CrudOptions, factoryOption
                 throw new UnprocessableEntityException('where must be array type');
             }
             for (const queryFilter of value) {
-                const query: Record<string, unknown> = {};
+                const columnQuery: Record<string, unknown> = {};
                 if (typeof queryFilter !== 'object' || queryFilter == null) {
                     throw new UnprocessableEntityException('items of where must be object type');
                 }
                 for (const [key, operation] of Object.entries(queryFilter)) {
-                    if (!factoryOption.columns?.some((column) => column.name === key)) {
+                    const dotted = isDottedKey(key);
+                    if (dotted) {
+                        // eslint-disable-next-line @typescript-eslint/ban-types
+                        const result = validateRelationPath(crudOptions.entity as Function, key);
+                        if (!result.ok) {
+                            throw new UnprocessableEntityException(
+                                `where key ${key} is not a valid relation path on entity (failing segment: ${result.failingSegment})`,
+                            );
+                        }
+                    } else if (!factoryOption.columns?.some((column) => column.name === key)) {
                         throw new UnprocessableEntityException(`where key ${key} is not included in entity's fields`);
                     }
                     if (typeof operation !== 'object' || operation == null) {
@@ -193,7 +203,9 @@ export function SearchRequestInterceptor(crudOptions: CrudOptions, factoryOption
                                     `operand for ${operatorBetween} should be array of identical type 2 values, but where.${key} not satisfy it`,
                                 );
                             }
-                            query[key] = operation.operand[0];
+                            if (!dotted) {
+                                columnQuery[key] = operation.operand[0];
+                            }
                             break;
                         case operatorIn:
                             if (
@@ -208,7 +220,9 @@ export function SearchRequestInterceptor(crudOptions: CrudOptions, factoryOption
                                     `operand for ${operatorIn} should be array consisting of same type items, but where.${key} not satisfy it`,
                                 );
                             }
-                            query[key] = operation.operand[0];
+                            if (!dotted) {
+                                columnQuery[key] = operation.operand[0];
+                            }
                             break;
                         case operatorNull:
                             if ('operand' in operation) {
@@ -221,13 +235,19 @@ export function SearchRequestInterceptor(crudOptions: CrudOptions, factoryOption
                             if (!('operand' in operation && operatorList.includes(operation.operator as OperatorUnion))) {
                                 throw new UnprocessableEntityException(`operator ${operation.operator} for where.${key} is not supported`);
                             }
-                            query[key] = operation.operand;
+                            if (!dotted) {
+                                columnQuery[key] = operation.operand;
+                            }
                     }
                 }
 
+                if (Object.keys(columnQuery).length === 0) {
+                    continue;
+                }
+
                 const transformed = plainToInstance(
-                    CreateParamsDto(crudOptions.entity, Object.keys(query) as unknown as Array<keyof EntityType>),
-                    query,
+                    CreateParamsDto(crudOptions.entity, Object.keys(columnQuery) as unknown as Array<keyof EntityType>),
+                    columnQuery,
                 );
                 const errorList = await validate(transformed, {
                     groups: [GROUP.SEARCH],

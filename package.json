@@ -1,11 +1,11 @@
 {
-    "name": "@nestjs-library/crud",
-    "version": "0.13.0",
-    "description": "Automatically generate CRUD Rest API based on NestJS and TypeOrm",
-    "homepage": "https://github.com/woowabros/nestjs-library-crud",
+    "name": "@ultramusicfestival/nestjs-library-crud",
+    "version": "0.13.0-umf.1",
+    "description": "Automatically generate CRUD Rest API based on NestJS and TypeOrm (fork with deep relation filtering)",
+    "homepage": "https://github.com/ultramusicfestival/nestjs-library-crud",
     "repository": {
         "type": "git",
-        "url": "https://github.com/woowabros/nestjs-library-crud"
+        "url": "https://github.com/ultramusicfestival/nestjs-library-crud"
     },
     "main": "dist/cjs/index.js",
     "module": "dist/mjs/index.js",
@@ -37,7 +37,7 @@
     ],
     "publishConfig": {
         "access": "public",
-        "registry": "https://registry.npmjs.org"
+        "registry": "https://npm.pkg.github.com"
     },
     "scripts": {
         "prepare": "husky install",
